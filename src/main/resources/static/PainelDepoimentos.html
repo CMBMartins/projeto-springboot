@@ -1,0 +1,398 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Painel Administrativo - Depoimentos</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        rel="stylesheet">
+
+    <style>
+        body {
+            background: #f2f4f7;
+            font-family: Arial, sans-serif;
+        }
+
+        header {
+            background: #212529;
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin-top: 35px;
+            margin-bottom: 40px;
+        }
+
+        .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.10);
+            margin-bottom: 25px;
+        }
+
+        .card-header {
+            background: #343a40;
+            color: white;
+            font-weight: bold;
+        }
+
+        .foto-preview {
+            width: 120px;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 50%;
+            border: 3px solid #ddd;
+            margin-bottom: 15px;
+        }
+
+        .botoes {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h2>Painel Administrativo</h2>
+        <p>Gerenciamento dos depoimentos dos clientes</p>
+    </header>
+
+    <div class="container">
+
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4>Depoimentos cadastrados</h4>
+
+            <button class="btn btn-danger" onclick="sair()">
+                Sair
+            </button>
+        </div>
+
+        <div id="mensagem"></div>
+
+        <div id="listaDepoimentos">
+
+            <div class="text-center p-4">
+                Carregando depoimentos...
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+
+        const API = "https://projeto-springboot.onrender.com";
+
+        // CARREGAR DEPOIMENTOS
+        async function carregarDepoimentos() {
+
+            const lista = document.getElementById("listaDepoimentos");
+
+            try {
+
+                const resposta = await fetch(`${API}/depoimentos/admin`);
+
+                if (resposta.status === 401 || resposta.status === 403) {
+                    alert("Acesso não autorizado. Faça o login novamente.");
+                    window.location.href = "LoginAdmin.html";
+                    return;
+                }
+
+                if (!resposta.ok) {
+                    throw new Error("Erro ao carregar os depoimentos.");
+                }
+
+                const dados = await resposta.json();
+
+                lista.innerHTML = "";
+
+                dados.forEach(d => {
+
+                    const foto = obterEnderecoFoto(d.foto);
+
+                    lista.innerHTML += `
+
+                        <div class="card">
+
+                            <div class="card-header">
+                                Depoimento ${d.id}
+                            </div>
+
+                            <div class="card-body">
+
+                                <div class="row g-3">
+
+                                    <div class="col-md-3 text-center">
+
+                                        <img
+                                            id="preview${d.id}"
+                                            class="foto-preview"
+                                            src="${foto}"
+                                            alt="Foto do cliente"
+                                            onerror="this.src='https://placehold.co/120x120?text=Foto'">
+
+                                        <input
+                                            type="file"
+                                            id="foto${d.id}"
+                                            class="form-control"
+                                            accept="image/jpeg,image/png,image/webp"
+                                            onchange="visualizarFoto(${d.id})">
+
+                                        <button
+                                            class="btn btn-outline-primary btn-sm mt-2"
+                                            onclick="enviarFoto(${d.id})">
+                                            Alterar fotografia
+                                        </button>
+
+                                    </div>
+
+                                    <div class="col-md-9">
+
+                                        <label class="form-label">
+                                            Nome do cliente
+                                        </label>
+
+                                        <input
+                                            type="text"
+                                            id="nome${d.id}"
+                                            class="form-control mb-3"
+                                            value="${escapar(d.nome || "")}">
+
+                                        <label class="form-label">
+                                            Depoimento
+                                        </label>
+
+                                        <textarea
+                                            id="texto${d.id}"
+                                            class="form-control mb-3"
+                                            rows="5">${escapar(d.texto || "")}</textarea>
+
+                                        <div class="botoes">
+
+                                            <button
+                                                class="btn btn-success"
+                                                onclick="salvarDepoimento(${d.id})">
+                                                Salvar alterações
+                                            </button>
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    `;
+
+                });
+
+                if (dados.length === 0) {
+                    lista.innerHTML = "<p>Nenhum depoimento encontrado.</p>";
+                }
+
+            } catch (erro) {
+
+                console.error("Erro ao carregar depoimentos:", erro);
+
+                lista.innerHTML = `
+                    <div class="alert alert-danger">
+                        Não foi possível carregar os depoimentos.
+                        Verifique a conexão com o servidor.
+                    </div>
+                `;
+
+            }
+
+        }
+
+
+        // FORMAR ENDEREÇO DA FOTOGRAFIA
+        function obterEnderecoFoto(foto) {
+
+            if (!foto) {
+                return "https://placehold.co/120x120?text=Foto";
+            }
+
+            if (foto.startsWith("http://") ||
+                foto.startsWith("https://") ||
+                foto.startsWith("/")) {
+                return foto;
+            }
+
+            return `${API}/depoimentos/imagens/${encodeURIComponent(foto)}`;
+        }
+
+
+        // ESCAPAR TEXTO
+        function escapar(valor) {
+
+            return String(valor).replace(/[&<>"']/g, caractere => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;"
+            })[caractere]);
+
+        }
+
+
+        // SALVAR ALTERAÇÕES DO DEPOIMENTO
+        async function salvarDepoimento(id) {
+
+            const nome = document.getElementById(`nome${id}`).value.trim();
+
+            const texto = document.getElementById(`texto${id}`).value.trim();
+
+            if (!nome || !texto) {
+                alert("Preencha o nome e o texto do depoimento!");
+                return;
+            }
+
+            try {
+
+                const resposta = await fetch(`${API}/depoimentos/${id}`, {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        nome: nome,
+                        texto: texto
+                    })
+                });
+
+                if (resposta.status === 401 || resposta.status === 403) {
+                    alert("Sua sessão expirou. Faça o login novamente.");
+                    window.location.href = "LoginAdmin.html";
+                    return;
+                }
+
+                if (!resposta.ok) {
+                    throw new Error("Não foi possível salvar o depoimento.");
+                }
+
+                mostrarMensagem("Depoimento atualizado com sucesso!", "success");
+
+                carregarDepoimentos();
+
+            } catch (erro) {
+
+                console.error("Erro ao salvar:", erro);
+
+                mostrarMensagem("Erro ao salvar o depoimento.", "danger");
+
+            }
+
+        }
+
+
+        // VISUALIZAR NOVA FOTO
+        function visualizarFoto(id) {
+
+            const arquivo = document.getElementById(`foto${id}`).files[0];
+
+            if (!arquivo) return;
+
+            const imagem = document.getElementById(`preview${id}`);
+
+            imagem.src = URL.createObjectURL(arquivo);
+
+        }
+
+
+        // ENVIAR FOTOGRAFIA
+        async function enviarFoto(id) {
+
+            const arquivo = document.getElementById(`foto${id}`).files[0];
+
+            if (!arquivo) {
+                alert("Selecione uma fotografia primeiro!");
+                return;
+            }
+
+            if (arquivo.size > 5 * 1024 * 1024) {
+                alert("A fotografia deve ter no máximo 5 MB.");
+                return;
+            }
+
+            const formulario = new FormData();
+
+            formulario.append("foto", arquivo);
+
+            try {
+
+                const resposta = await fetch(`${API}/depoimentos/${id}/foto`, {
+                    method: "POST",
+                    body: formulario
+                });
+
+                if (resposta.status === 401 || resposta.status === 403) {
+                    alert("Sua sessão expirou. Faça o login novamente.");
+                    window.location.href = "LoginAdmin.html";
+                    return;
+                }
+
+                if (!resposta.ok) {
+                    throw new Error("Erro ao enviar fotografia.");
+                }
+
+                mostrarMensagem("Fotografia atualizada com sucesso!", "success");
+
+                carregarDepoimentos();
+
+            } catch (erro) {
+
+                console.error("Erro ao enviar fotografia:", erro);
+
+                mostrarMensagem("Não foi possível atualizar a fotografia.", "danger");
+
+            }
+
+        }
+
+
+        // MENSAGENS
+        function mostrarMensagem(texto, tipo) {
+
+            const mensagem = document.getElementById("mensagem");
+
+            mensagem.innerHTML = `
+                <div class="alert alert-${tipo}">
+                    ${texto}
+                </div>
+            `;
+
+            window.scrollTo({
+                top: 0,
+                behavior: "smooth"
+            });
+
+        }
+
+
+        // SAIR DO PAINEL
+        function sair() {
+            window.location.href = "LoginAdmin.html";
+        }
+
+        // INICIAR
+        carregarDepoimentos();
+
+    </script>
+
+</body>
+</html>
