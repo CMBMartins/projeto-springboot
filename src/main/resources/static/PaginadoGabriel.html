@@ -113,7 +113,7 @@
         }
 
         .hero .carousel-item img {
-            width: 100%;
+            width: 20%;
             height: 100%;
             object-fit: cover;
         }
@@ -302,8 +302,8 @@
         }
 
         .foto-fotografo {
-            width: 100%;
-            height: 480px;
+            width: 60%;
+            height: 500px;
             object-fit: cover;
             border-radius: 4px;
         }
@@ -513,9 +513,9 @@
 
     </style>
 
-</head>
+    </head>
 
-<body>
+    <body>
 
     <!-- ================= HEADER ================= -->
 
@@ -571,7 +571,6 @@
 
     </header>
 
-
     <!-- ================= HERO ================= -->
 
     <section class="hero p-0" id="inicio">
@@ -584,7 +583,7 @@
 
             <div class="carousel-item active">
 
-                <img src="https://images.unsplash.com/photo-1519741497674-611481863552"
+                <img src="ImagensGabriel/Gabriel.JPEG"
                     alt="Fotografia de casamento">
 
             </div>
@@ -625,8 +624,8 @@
         </a>
 
     </div>
-
-</section>
+    
+    </section>
 
 
     <!-- ================= PORTFÓLIO E SERVIÇOS ================= -->
@@ -936,7 +935,7 @@
             <div class="col-md-6">
 
                 <img class="foto-fotografo"
-                    src="https://images.unsplash.com/photo-1516035069371-29a1b244cc32"
+                    src="ImagensGabriel/Gabriel.JPEG"
                     alt="Fotógrafo com câmera">
 
             </div>
@@ -982,7 +981,6 @@
 
     </section>
 
-
     <!-- ================= DEPOIMENTOS ================= -->
 
     <section id="depoimentos">
@@ -1002,98 +1000,12 @@
 
         </div>
 
+        <!-- DEPOIMENTOS CARREGADOS DO BANCO DE DADOS/JSON -->
 
-        <div class="row g-4">
+        <div class="row g-4" id="listaDepoimentos">
 
-            <div class="col-md-4">
-
-                <div class="depoimento">
-
-                    <div class="estrelas">
-                        ★★★★★
-                    </div>
-
-                    <p>
-                        "As fotos do nosso casamento ficaram maravilhosas!
-                        Cada detalhe foi registrado com muito carinho."
-                    </p>
-
-                    <div class="cliente">
-
-                        <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330"
-                            alt="Cliente">
-
-                        <div>
-                            <h6>Cliente de Eventos</h6>
-                            <small>Casamento</small>
-                        </div>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-
-            <div class="col-md-4">
-
-                <div class="depoimento">
-
-                    <div class="estrelas">
-                        ★★★★★
-                    </div>
-
-                    <p>
-                        "Adorei a experiência no estúdio.
-                        O resultado ficou muito profissional
-                        e superou minhas expectativas."
-                    </p>
-
-                    <div class="cliente">
-
-                        <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e"
-                            alt="Cliente">
-
-                        <div>
-                            <h6>Cliente de Estúdio</h6>
-                            <small>Ensaio fotográfico</small>
-                        </div>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-
-            <div class="col-md-4">
-
-                <div class="depoimento">
-
-                    <div class="estrelas">
-                        ★★★★★
-                    </div>
-
-                    <p>
-                        "Nosso pré-wedding ficou incrível!
-                        As fotografias conseguiram transmitir
-                        exatamente nossa felicidade."
-                    </p>
-
-                    <div class="cliente">
-
-                        <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb"
-                            alt="Cliente">
-
-                        <div>
-                            <h6>Cliente de Pré-Eventos</h6>
-                            <small>Pré-Wedding</small>
-                        </div>
-
-                    </div>
-
-                </div>
-
+            <div class="col-12 text-center">
+                Carregando depoimentos...
             </div>
 
         </div>
@@ -1273,7 +1185,7 @@
                         <i class="bi bi-instagram"></i>
                     </a>
 
-                    <a href="https://www.facebook.com/"
+                    <a href="https://www.facebook.com/gabrielmacielfotografo"
                         target="_blank" aria-label="Facebook">
                         <i class="bi bi-facebook"></i>
                     </a>
@@ -1285,10 +1197,16 @@
 
                 </div>
 
+                <p class="mt-4">
+               <a href="LoginAdmin.html" class="text-light text-decoration-none">
+               <i class="bi bi-person-lock"></i>
+               Área do Fotógrafo
+               </a>
+               </p>
+
             </div>
 
         </div>
-
 
         <div class="direitos">
 
@@ -1301,7 +1219,7 @@
 
     </div>
 
-</footer>
+    </footer>
 
 
     <!-- ================= WHATSAPP FLUTUANTE ================= -->
@@ -1459,7 +1377,104 @@
 
     window.open(url, "_blank");
 
-});
+    });
+
+
+      // ================= CARREGAR DEPOIMENTOS =================
+
+     async function carregarDepoimentos() {
+
+     const container = document.getElementById("listaDepoimentos");
+
+     try {
+
+         const resposta = await fetch("/depoimentos");
+
+        if (!resposta.ok) {
+            throw new Error("Erro ao consultar depoimentos.");
+        }
+
+        const dados = await resposta.json();
+
+        container.innerHTML = "";
+
+        dados.forEach(d => {
+
+            const coluna = document.createElement("div");
+
+            coluna.className = "col-md-4";
+
+            const card = document.createElement("div");
+
+            card.className = "depoimento";
+
+            // ESTRELAS
+            const estrelas = document.createElement("div");
+
+            estrelas.className = "estrelas";
+            estrelas.textContent = "★★★★★";
+
+            card.appendChild(estrelas);
+
+            // COMENTÁRIO
+            const comentario = document.createElement("p");
+
+            comentario.textContent = '"' + d.texto + '"';
+
+            card.appendChild(comentario);
+
+            // DADOS DO CLIENTE
+            const cliente = document.createElement("div");
+
+            cliente.className = "cliente";
+
+            // FOTOGRAFIA
+            if (d.foto) {
+
+                const imagem = document.createElement("img");
+
+                imagem.src = d.foto;
+                imagem.alt = "Fotografia de " + d.nome;
+                imagem.loading = "lazy";
+
+                cliente.appendChild(imagem);
+
+            }
+
+            // IDENTIFICAÇÃO
+            const identificacao = document.createElement("div");
+
+            const nome = document.createElement("h6");
+
+            nome.textContent = d.nome;
+
+            identificacao.appendChild(nome);
+
+            cliente.appendChild(identificacao);
+
+            card.appendChild(cliente);
+
+            coluna.appendChild(card);
+
+            container.appendChild(coluna);
+
+        });
+
+    } catch (erro) {
+
+        console.error("Erro ao carregar depoimentos:", erro);
+
+        container.innerHTML = `
+            <div class="col-12 text-center">
+                Não foi possível carregar os depoimentos.
+            </div>
+        `;
+
+    }    
+}
+
+// INICIAR CARREGAMENTO DOS DEPOIMENTOS
+carregarDepoimentos();
 
 </script>
 
