@@ -4,6 +4,7 @@ package com.SpringBoot.projetosspringboot;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -22,6 +23,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
+
 
 @RestController
 @RequestMapping("/depoimentos")
@@ -49,24 +51,114 @@ public class DepoimentoController {
         return pasta().resolve("fotos");
     }
 
-    // Inicializar diretórios e os três espaços de depoimentos
+    // Inicializar diretórios e cadastrar os depoimentos antigos
     @PostConstruct
     public void inicializar() throws IOException {
 
-        Files.createDirectories(pasta());
-        Files.createDirectories(pastaFotos());
+    Files.createDirectories(pasta());
+    Files.createDirectories(pastaFotos());
 
-        if (!Files.exists(arquivoJson())) {
+    // Criar o arquivo JSON se ainda não existir
+    if (!Files.exists(arquivoJson())) {
 
-            List<Depoimento> lista = List.of(
-                new Depoimento(1, "", "", ""),
-                new Depoimento(2, "", "", ""),
-                new Depoimento(3, "", "", "")
-            );
+        salvarTodos(depoimentosIniciais());
 
-            mapper.writerWithDefaultPrettyPrinter()
-                  .writeValue(arquivoJson().toFile(), lista);
+        return;
+    }
+
+    // Ler os registros existentes
+    List<Depoimento> atuais = lerTodos();
+
+    if (atuais == null) {
+        atuais = new ArrayList<>();
+    } else {
+        atuais = new ArrayList<>(atuais);
+    }
+
+    // Obter os três depoimentos antigos
+    List<Depoimento> iniciais = depoimentosIniciais();
+
+    boolean alterou = false;
+
+    // Conferir individualmente os três registros
+    for (Depoimento inicial : iniciais) {
+
+        Depoimento atual = atuais.stream()
+            .filter(d -> d != null
+                    && inicial.getId().equals(d.getId()))
+            .findFirst()
+            .orElse(null);
+
+        // Se o registro não existir, acrescentar
+        if (atual == null) {
+
+            atuais.add(inicial);
+            alterou = true;
+
+        } else {
+
+            // Preencher somente os campos vazios
+            if (atual.getNome() == null
+                    || atual.getNome().isBlank()) {
+
+                atual.setNome(inicial.getNome());
+                alterou = true;
+            }
+
+            if (atual.getTexto() == null
+                    || atual.getTexto().isBlank()) {
+
+                atual.setTexto(inicial.getTexto());
+                alterou = true;
+            }
+
+            if (atual.getFoto() == null
+                    || atual.getFoto().isBlank()) {
+
+                atual.setFoto(inicial.getFoto());
+                alterou = true;
+            }
         }
+    }
+
+    // Salvar somente se houve alguma alteração
+    if (alterou) {
+        salvarTodos(atuais);
+    }
+    }
+
+    // Depoimentos iniciais do site
+    private List<Depoimento> depoimentosIniciais() {
+
+    return List.of(
+
+        new Depoimento(
+            1,
+            "Cliente de Eventos",
+            "As fotos do nosso casamento ficaram maravilhosas! "
+            + "Cada detalhe foi registrado com muito carinho.",
+            "https://images.unsplash.com/photo-1494790108377-be9c29b29330"
+        ),
+
+        new Depoimento(
+            2,
+            "Cliente de Estúdio",
+            "Adorei a experiência no estúdio. "
+            + "O resultado ficou muito profissional "
+            + "e superou minhas expectativas.",
+            "https://images.unsplash.com/photo-1500648767791-00dcc994a43e"
+        ),
+
+        new Depoimento(
+            3,
+            "Cliente de Pré-Eventos",
+            "Nosso pré-wedding ficou incrível! "
+            + "As fotografias conseguiram transmitir "
+            + "exatamente nossa felicidade.",
+            "https://images.unsplash.com/photo-1534528741775-53994a69daeb"
+        )
+
+    );
     }
 
     // Ler os depoimentos do arquivo JSON
@@ -152,7 +244,7 @@ public class DepoimentoController {
         List<Depoimento> lista = lerTodos();
 
         Depoimento atual = lista.stream()
-            .filter(d -> d.getId().equals(id))
+            .filter(d -> d != null && id.equals(d.getId()))
             .findFirst()
             .orElse(null);
 
