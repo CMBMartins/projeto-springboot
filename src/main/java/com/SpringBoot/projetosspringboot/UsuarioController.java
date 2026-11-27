@@ -4,6 +4,8 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import jakarta.servlet.http.HttpSession;
+
 @RestController
 @RequestMapping("/usuario")
 @CrossOrigin(origins = "*")
@@ -32,14 +34,36 @@ public class UsuarioController {
         return repository.findById(id).orElse(null);
     }
 
-    @PostMapping("/login")
-    public Usuario login(@RequestBody Usuario usuario){
+    
+   @PostMapping("/login")
+   public Usuario login(
+        @RequestBody Usuario usuario,
+        HttpSession session) {
 
-    return repository
-        .findByUsuarioAndSenha(usuario.getUsuario(), usuario.getSenha())
+    // Limpar autenticação administrativa anterior
+    session.removeAttribute("fotografiaAdmin");
+
+    // Autenticar utilizando usuário e senha
+    Usuario encontrado = repository
+        .findByUsuarioAndSenha(
+            usuario.getUsuario(),
+            usuario.getSenha()
+        )
         .orElse(null);
 
-}
+    // Criar sessão administrativa somente para ADMIN
+    if (encontrado != null
+            && "ADMIN".equalsIgnoreCase(encontrado.getPerfil())) {
+
+        session.setAttribute(
+            "fotografiaAdmin",
+            encontrado.getUsuario()
+        );
+    }
+
+    return encontrado;
+    }
+
 
     // BUSCAR POR Integrante
     @GetMapping("/buscar")
