@@ -36,34 +36,29 @@ public class UsuarioController {
 
     
    @PostMapping("/login")
-   public Usuario login(
-        @RequestBody Usuario usuario,
-        HttpSession session) {
+   public Usuario login(@RequestBody Usuario usuario, HttpSession session) {
 
-    // Limpar autenticação administrativa anterior
+    // Remove eventual sessão administrativa anterior
     session.removeAttribute("fotografiaAdmin");
 
-    // Autenticar utilizando usuário e senha
     Usuario encontrado = repository
-        .findByUsuarioAndSenha(
-            usuario.getUsuario(),
-            usuario.getSenha()
-        )
-        .orElse(null);
+            .findByUsuarioAndSenha(
+                    usuario.getUsuario(),
+                    usuario.getSenha()
+            )
+            .orElse(null);
 
-    // Criar sessão administrativa somente para ADMIN
-    if (encontrado != null
-            && "ADMIN".equalsIgnoreCase(encontrado.getPerfil())) {
+    if (encontrado != null &&
+            "Administrador".equalsIgnoreCase(encontrado.getPerfil())) {
 
+        // Registra o fotógrafo na sessão
         session.setAttribute(
-            "fotografiaAdmin",
-            encontrado.getUsuario()
+                "fotografiaAdmin",
+                encontrado.getUsuario()
         );
     }
-
     return encontrado;
     }
-
 
     // BUSCAR POR Integrante
     @GetMapping("/buscar")
