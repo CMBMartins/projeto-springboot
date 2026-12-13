@@ -131,7 +131,7 @@
 
                 try {
 
-                    const resposta = await fetch("/usuario/login", {
+                    const resposta = await fetch("https://projeto-springboot.onrender.com/usuario/login", {
                         method: "POST",
                         headers: {
                             "Content-Type": "application/json"
@@ -153,7 +153,7 @@
                         return;
                     }
 
-                    if (dados.perfil !== "ADMIN") {
+                    if (dados.perfil !== "Administrador") {
                         alert("Acesso permitido somente ao fotógrafo administrador!");
                         return;
                     }
